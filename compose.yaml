@@ -36,7 +36,7 @@ services:
     image: ${BACKEND_IMAGE:-alloggiati-backend:local}
     restart: unless-stopped
     environment:
-      COMPONENT_REVISION: 39df4e7
+      COMPONENT_REVISION: fed601d
       APP_ENV: local
       APP_DEBUG: "false"
       APP_KEY: ${APP_KEY:-base64:alloggiati-local-development-key-00000000000000000000000000000000000=}
@@ -77,7 +77,7 @@ services:
     working_dir: /app
     command: ["python", "-m", "alloggiati_worker.service"]
     environment:
-      COMPONENT_REVISION: d3f05e1
+      COMPONENT_REVISION: 387d4c2
       DATABASE_URL: postgresql://${POSTGRES_USER:-alloggiati}:${POSTGRES_PASSWORD:-local-only-development-value}@postgres:5432/${POSTGRES_DB:-alloggiati}
       REDIS_URL: redis://redis:6379/0
       ARCHIVE_ROOT: /var/lib/alloggiati/archive
