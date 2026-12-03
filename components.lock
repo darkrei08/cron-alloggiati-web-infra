@@ -6,15 +6,15 @@ contracts_path = "../contracts"
 
 [backend]
 path = "../backend"
-revision = "d432114"
+revision = "ea88c11"
 
 [worker]
 path = "../worker"
-revision = "387d4c2"
+revision = "6b993c4"
 
 [frontend]
 path = "../frontend"
-revision = "ff83747"
+revision = "d96ed01"
 
 [cli]
 path = "../cli"
