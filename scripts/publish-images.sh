@@ -21,7 +21,17 @@ else
   exit 2
 fi
 
-# One image per source repository, named after that repository.
+# Docker pushes to a host that is also a registry mirror arrive unauthenticated,
+# so images are copied with skopeo instead of `docker push`.
+skopeo_image=${SKOPEO_IMAGE:-quay.io/skopeo/stable:latest}
+authfile=${DOCKER_AUTHFILE:-$HOME/.docker/config.json}
+tls_verify=${DEST_TLS_VERIFY:-false}
+
+[ -f "$authfile" ] || {
+  echo "BLOCKED: $authfile is missing; run docker login $REGISTRY first" >&2
+  exit 1
+}
+
 component_dir() {
   case "$1" in
     backend) printf '%s' "${BACKEND_PATH:-../backend}" ;;
@@ -53,18 +63,23 @@ for entry in $images; do
     frontend) FRONTEND_IMAGE=$image $compose build frontend ;;
     cli) CLI_IMAGE=$image $compose build cli ;;
   esac
-  docker push "$image"
+  docker run --rm --network host -v /var/run/docker.sock:/var/run/docker.sock -v "$authfile:/auth/config.json:ro" "$skopeo_image" \
+    copy "docker-daemon:$image" --dest-authfile /auth/config.json --dest-tls-verify="$tls_verify" "docker://$image" \
+    >/dev/null
 done
 
 status=0
 for entry in $images; do
   image=${entry#*=}
-  if ! digest=$(docker buildx imagetools inspect "$image" --format '{{json .Manifest.Digest}}' 2>/dev/null); then
+  digest=$(docker run --rm --network host -v "$authfile:/auth/config.json:ro" "$skopeo_image" \
+    inspect --raw --authfile /auth/config.json --tls-verify="$tls_verify" "docker://$image" 2>/dev/null \
+    | sha256sum | cut -d' ' -f1) || digest=''
+  if [ -z "$digest" ]; then
     echo "FAIL: $image is not readable from $REGISTRY" >&2
     status=1
     continue
   fi
-  printf '%s %s\n' "$image" "$digest"
+  printf '%s sha256:%s\n' "$image" "$digest"
 done
 
 if [ "$status" -ne 0 ]; then
