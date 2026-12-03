@@ -77,7 +77,7 @@ services:
     working_dir: /app
     command: ["python", "-m", "alloggiati_worker.service"]
     environment:
-      COMPONENT_REVISION: 6b993c4
+      COMPONENT_REVISION: 31927fb
       DATABASE_URL: postgresql://${POSTGRES_USER:-alloggiati}:${POSTGRES_PASSWORD:-local-only-development-value}@postgres:5432/${POSTGRES_DB:-alloggiati}
       REDIS_URL: redis://redis:6379/0
       ARCHIVE_ROOT: /var/lib/alloggiati/archive
