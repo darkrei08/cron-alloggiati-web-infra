@@ -35,10 +35,13 @@ services:
     working_dir: /workspace/backend
     command: ["sh", "-c", "echo 'backend placeholder: build the pinned component before use'; sleep infinity"]
     environment:
-      COMPONENT_REVISION: bcde95e
+      COMPONENT_REVISION: 39df4e7
       DATABASE_URL: postgresql://${POSTGRES_USER:-alloggiati}:${POSTGRES_PASSWORD:-local-only-development-value}@postgres:5432/${POSTGRES_DB:-alloggiati}
       REDIS_URL: redis://redis:6379/0
       ARCHIVE_ROOT: /var/lib/alloggiati/archive
+      WORKER_URL: http://worker:8080
+      WORKER_SHARED_TOKEN: ${WORKER_SHARED_TOKEN:-local-worker-token}
+      WORKER_TIMEOUT_SECONDS: ${WORKER_TIMEOUT_SECONDS:-3600}
     volumes:
       - ${BACKEND_PATH:-../backend}:/workspace/backend:ro
       - ${ARCHIVE_PATH:-../data/archive}:/var/lib/alloggiati/archive:ro
@@ -47,22 +50,37 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      worker:
+        condition: service_healthy
 
   worker:
-    image: alpine:3.20.3
+    build:
+      context: ${WORKER_PATH:-../worker}
+      dockerfile: Dockerfile
+    image: ${WORKER_IMAGE:-alloggiati-worker:local}
     restart: unless-stopped
-    working_dir: /workspace/worker
-    command: ["sh", "-c", "echo 'worker placeholder: build the pinned component before use'; sleep infinity"]
+    working_dir: /app
+    command: ["python", "-m", "alloggiati_worker.service"]
     environment:
-      COMPONENT_REVISION: 94f1d9e
+      COMPONENT_REVISION: d3f05e1
       DATABASE_URL: postgresql://${POSTGRES_USER:-alloggiati}:${POSTGRES_PASSWORD:-local-only-development-value}@postgres:5432/${POSTGRES_DB:-alloggiati}
       REDIS_URL: redis://redis:6379/0
       ARCHIVE_ROOT: /var/lib/alloggiati/archive
       ENCRYPTED_BACKUP_ROOT: /var/lib/alloggiati/encrypted-backup
+      ALLOGGIATI_VAULT_ROOT: /run/alloggiati/vault
+      WORKER_SHARED_TOKEN: ${WORKER_SHARED_TOKEN:-local-worker-token}
+      ALLOGGIATI_WORKER_HOST: 0.0.0.0
+      ALLOGGIATI_WORKER_PORT: 8080
     volumes:
       - ${WORKER_PATH:-../worker}:/workspace/worker:ro
       - ${ARCHIVE_PATH:-../data/archive}:/var/lib/alloggiati/archive
       - ${BACKUP_PATH:-../data/encrypted-backup}:/var/lib/alloggiati/encrypted-backup
+      - ${VAULT_PATH:-../data/vault}:/run/alloggiati/vault:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/health', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
     depends_on:
       postgres:
         condition: service_healthy
