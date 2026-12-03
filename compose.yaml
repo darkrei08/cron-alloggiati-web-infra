@@ -30,21 +30,36 @@ services:
       retries: 12
 
   backend:
-    image: alpine:3.20.3
+    build:
+      context: ${BACKEND_PATH:-../backend}
+      dockerfile: Dockerfile
+    image: ${BACKEND_IMAGE:-alloggiati-backend:local}
     restart: unless-stopped
-    working_dir: /workspace/backend
-    command: ["sh", "-c", "echo 'backend placeholder: build the pinned component before use'; sleep infinity"]
     environment:
       COMPONENT_REVISION: 39df4e7
-      DATABASE_URL: postgresql://${POSTGRES_USER:-alloggiati}:${POSTGRES_PASSWORD:-local-only-development-value}@postgres:5432/${POSTGRES_DB:-alloggiati}
-      REDIS_URL: redis://redis:6379/0
+      APP_ENV: local
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:-base64:alloggiati-local-development-key-00000000000000000000000000000000000=}
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-alloggiati}
+      DB_USERNAME: ${POSTGRES_USER:-alloggiati}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-local-only-development-value}
+      QUEUE_CONNECTION: sync
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
       ARCHIVE_ROOT: /var/lib/alloggiati/archive
       WORKER_URL: http://worker:8080
       WORKER_SHARED_TOKEN: ${WORKER_SHARED_TOKEN:-local-worker-token}
       WORKER_TIMEOUT_SECONDS: ${WORKER_TIMEOUT_SECONDS:-3600}
     volumes:
-      - ${BACKEND_PATH:-../backend}:/workspace/backend:ro
       - ${ARCHIVE_PATH:-../data/archive}:/var/lib/alloggiati/archive:ro
+    healthcheck:
+      test: ["CMD", "php", "-r", "$$response = @file_get_contents('http://127.0.0.1:8000/api/v1/health'); exit($$response === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
     depends_on:
       postgres:
         condition: service_healthy
@@ -72,7 +87,6 @@ services:
       ALLOGGIATI_WORKER_HOST: 0.0.0.0
       ALLOGGIATI_WORKER_PORT: 8080
     volumes:
-      - ${WORKER_PATH:-../worker}:/workspace/worker:ro
       - ${ARCHIVE_PATH:-../data/archive}:/var/lib/alloggiati/archive
       - ${BACKUP_PATH:-../data/encrypted-backup}:/var/lib/alloggiati/encrypted-backup
       - ${VAULT_PATH:-../data/vault}:/run/alloggiati/vault:ro
@@ -88,15 +102,16 @@ services:
         condition: service_healthy
 
   frontend:
-    image: nginx:1.27.3-alpine
+    build:
+      context: ${FRONTEND_PATH:-../frontend}
+      dockerfile: Dockerfile
+    image: ${FRONTEND_IMAGE:-alloggiati-frontend:local}
     restart: unless-stopped
-    volumes:
-      - ${FRONTEND_PATH:-../frontend}:/workspace/frontend:ro
     ports:
       - 127.0.0.1:${FRONTEND_PORT:-5173}:80
     depends_on:
       backend:
-        condition: service_started
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
       interval: 10s
@@ -104,9 +119,11 @@ services:
       retries: 6
 
   cli:
-    image: alpine:3.20.3
-    working_dir: /workspace/cli
-    command: ["sh", "-c", "echo 'CLI placeholder: build the pinned component before use'; sleep infinity"]
+    build:
+      context: ${CLI_PATH:-../cli}
+      dockerfile: Dockerfile
+    image: ${CLI_IMAGE:-alloggiati-cli:local}
+    command: ["--help"]
     environment:
       COMPONENT_REVISION: 6c33c66
       BACKEND_URL: http://backend:8000
