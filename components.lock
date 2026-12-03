@@ -14,7 +14,7 @@ revision = "57b35e3"
 
 [frontend]
 path = "../frontend"
-revision = "d96ed01"
+revision = "5e7ad7d"
 
 [cli]
 path = "../cli"
