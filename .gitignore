@@ -1,5 +1,10 @@
-
 # Pi Herdr Orchestration runtime state
 .worktrees/
 .codegraph/
 .atl/
+
+# Local configuration and persistent runtime data
+.env
+.env.*
+!.env.example
+data/

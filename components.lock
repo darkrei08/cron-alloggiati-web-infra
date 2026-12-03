@@ -1,0 +1,21 @@
+# Local component pins for the Alloggiati Archive MVP.
+# Paths are sibling repositories in the documented workspace layout.
+
+contracts = "6d492d6"
+contracts_path = "../contracts"
+
+[backend]
+path = "../backend"
+revision = "bcde95e"
+
+[worker]
+path = "../worker"
+revision = "94f1d9e"
+
+[frontend]
+path = "../frontend"
+revision = "fbca469"
+
+[cli]
+path = "../cli"
+revision = "6c33c66"

@@ -1,0 +1,105 @@
+name: alloggiati-archive
+
+services:
+  postgres:
+    image: postgres:16.4-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-alloggiati}
+      POSTGRES_USER: ${POSTGRES_USER:-alloggiati}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only-development-value}
+    volumes:
+      - ${POSTGRES_DATA_PATH:-../data/postgres}:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  redis:
+    image: redis:7.4.1-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - ${REDIS_DATA_PATH:-../data/redis}:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    image: alpine:3.20.3
+    restart: unless-stopped
+    working_dir: /workspace/backend
+    command: ["sh", "-c", "echo 'backend placeholder: build the pinned component before use'; sleep infinity"]
+    environment:
+      COMPONENT_REVISION: bcde95e
+      DATABASE_URL: postgresql://${POSTGRES_USER:-alloggiati}:${POSTGRES_PASSWORD:-local-only-development-value}@postgres:5432/${POSTGRES_DB:-alloggiati}
+      REDIS_URL: redis://redis:6379/0
+      ARCHIVE_ROOT: /var/lib/alloggiati/archive
+    volumes:
+      - ${BACKEND_PATH:-../backend}:/workspace/backend:ro
+      - ${ARCHIVE_PATH:-../data/archive}:/var/lib/alloggiati/archive:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    image: alpine:3.20.3
+    restart: unless-stopped
+    working_dir: /workspace/worker
+    command: ["sh", "-c", "echo 'worker placeholder: build the pinned component before use'; sleep infinity"]
+    environment:
+      COMPONENT_REVISION: 94f1d9e
+      DATABASE_URL: postgresql://${POSTGRES_USER:-alloggiati}:${POSTGRES_PASSWORD:-local-only-development-value}@postgres:5432/${POSTGRES_DB:-alloggiati}
+      REDIS_URL: redis://redis:6379/0
+      ARCHIVE_ROOT: /var/lib/alloggiati/archive
+      ENCRYPTED_BACKUP_ROOT: /var/lib/alloggiati/encrypted-backup
+    volumes:
+      - ${WORKER_PATH:-../worker}:/workspace/worker:ro
+      - ${ARCHIVE_PATH:-../data/archive}:/var/lib/alloggiati/archive
+      - ${BACKUP_PATH:-../data/encrypted-backup}:/var/lib/alloggiati/encrypted-backup
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    image: nginx:1.27.3-alpine
+    restart: unless-stopped
+    volumes:
+      - ${FRONTEND_PATH:-../frontend}:/workspace/frontend:ro
+    ports:
+      - 127.0.0.1:${FRONTEND_PORT:-5173}:80
+    depends_on:
+      backend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  cli:
+    image: alpine:3.20.3
+    working_dir: /workspace/cli
+    command: ["sh", "-c", "echo 'CLI placeholder: build the pinned component before use'; sleep infinity"]
+    environment:
+      COMPONENT_REVISION: 6c33c66
+      BACKEND_URL: http://backend:8000
+    volumes:
+      - ${CLI_PATH:-../cli}:/workspace/cli:ro
+      - ${ARCHIVE_PATH:-../data/archive}:/var/lib/alloggiati/archive:ro
+      - ${BACKUP_PATH:-../data/encrypted-backup}:/var/lib/alloggiati/encrypted-backup:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
