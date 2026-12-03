@@ -10,7 +10,7 @@ revision = "bcde95e"
 
 [worker]
 path = "../worker"
-revision = "94f1d9e"
+revision = "471914f"
 
 [frontend]
 path = "../frontend"
