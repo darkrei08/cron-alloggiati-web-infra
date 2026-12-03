@@ -36,7 +36,7 @@ services:
     image: ${BACKEND_IMAGE:-alloggiati-backend:local}
     restart: unless-stopped
     environment:
-      COMPONENT_REVISION: ea88c11
+      COMPONENT_REVISION: 18f4ee0
       APP_ENV: local
       APP_DEBUG: "false"
       APP_KEY: ${APP_KEY:-base64:alloggiati-local-development-key-00000000000000000000000000000000000=}
@@ -53,6 +53,8 @@ services:
       WORKER_URL: http://worker:8080
       WORKER_SHARED_TOKEN: ${WORKER_SHARED_TOKEN:-local-worker-token}
       WORKER_TIMEOUT_SECONDS: ${WORKER_TIMEOUT_SECONDS:-3600}
+      WORKER_SEARCH_TIMEOUT_SECONDS: ${WORKER_SEARCH_TIMEOUT_SECONDS:-30}
+      VECTOR_SEARCH_ENABLED: ${VECTOR_SEARCH_ENABLED:-false}
     volumes:
       - ${ARCHIVE_PATH:-../data/archive}:/var/lib/alloggiati/archive:ro
     healthcheck:
@@ -77,7 +79,7 @@ services:
     working_dir: /app
     command: ["python", "-m", "alloggiati_worker.service"]
     environment:
-      COMPONENT_REVISION: 31927fb
+      COMPONENT_REVISION: 57b35e3
       DATABASE_URL: postgresql://${POSTGRES_USER:-alloggiati}:${POSTGRES_PASSWORD:-local-only-development-value}@postgres:5432/${POSTGRES_DB:-alloggiati}
       REDIS_URL: redis://redis:6379/0
       ARCHIVE_ROOT: /var/lib/alloggiati/archive
@@ -86,10 +88,12 @@ services:
       WORKER_SHARED_TOKEN: ${WORKER_SHARED_TOKEN:-local-worker-token}
       ALLOGGIATI_WORKER_HOST: 0.0.0.0
       ALLOGGIATI_WORKER_PORT: 8080
+      VECTOR_ROOT: /var/lib/alloggiati/vectors
     volumes:
       - ${ARCHIVE_PATH:-../data/archive}:/var/lib/alloggiati/archive
       - ${BACKUP_PATH:-../data/encrypted-backup}:/var/lib/alloggiati/encrypted-backup
       - ${VAULT_PATH:-../data/vault}:/run/alloggiati/vault:ro
+      - ${VECTOR_PATH:-../data/vectors}:/var/lib/alloggiati/vectors
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/health', timeout=2)"]
       interval: 10s
@@ -110,7 +114,7 @@ services:
     # The image ENTRYPOINT runs `artisan serve`, so the queue owns the entrypoint.
     entrypoint: ["sh", "-c", "php artisan migrate --force && exec php artisan queue:work database --tries=3 --backoff=30,120 --max-time=3600"]
     environment:
-      COMPONENT_REVISION: ea88c11
+      COMPONENT_REVISION: 18f4ee0
       APP_ENV: local
       APP_DEBUG: "false"
       APP_KEY: ${APP_KEY:-base64:alloggiati-local-development-key-00000000000000000000000000000000000=}
@@ -168,7 +172,7 @@ services:
     image: ${CLI_IMAGE:-alloggiati-cli:local}
     command: ["--help"]
     environment:
-      COMPONENT_REVISION: 6c33c66
+      COMPONENT_REVISION: 0717825
       BACKEND_URL: http://backend:8000
     volumes:
       - ${CLI_PATH:-../cli}:/workspace/cli:ro
