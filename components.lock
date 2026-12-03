@@ -6,16 +6,16 @@ contracts_path = "../contracts"
 
 [backend]
 path = "../backend"
-revision = "39df4e7"
+revision = "fed601d"
 
 [worker]
 path = "../worker"
-revision = "d3f05e1"
+revision = "387d4c2"
 
 [frontend]
 path = "../frontend"
-revision = "fbca469"
+revision = "ff83747"
 
 [cli]
 path = "../cli"
-revision = "6c33c66"
+revision = "0717825"
