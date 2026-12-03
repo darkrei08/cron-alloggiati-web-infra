@@ -36,7 +36,7 @@ services:
     image: ${BACKEND_IMAGE:-alloggiati-backend:local}
     restart: unless-stopped
     environment:
-      COMPONENT_REVISION: fed601d
+      COMPONENT_REVISION: d432114
       APP_ENV: local
       APP_DEBUG: "false"
       APP_KEY: ${APP_KEY:-base64:alloggiati-local-development-key-00000000000000000000000000000000000=}
