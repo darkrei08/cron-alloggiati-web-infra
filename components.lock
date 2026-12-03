@@ -6,7 +6,7 @@ contracts_path = "../contracts"
 
 [backend]
 path = "../backend"
-revision = "18f4ee0"
+revision = "4b41f6e"
 
 [worker]
 path = "../worker"

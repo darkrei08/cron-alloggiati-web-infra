@@ -36,7 +36,7 @@ services:
     image: ${BACKEND_IMAGE:-alloggiati-backend:local}
     restart: unless-stopped
     environment:
-      COMPONENT_REVISION: 18f4ee0
+      COMPONENT_REVISION: 4b41f6e
       APP_ENV: local
       APP_DEBUG: "false"
       APP_KEY: ${APP_KEY:-base64:alloggiati-local-development-key-00000000000000000000000000000000000=}
@@ -114,7 +114,7 @@ services:
     # The image ENTRYPOINT runs `artisan serve`, so the queue owns the entrypoint.
     entrypoint: ["sh", "-c", "php artisan migrate --force && exec php artisan queue:work database --tries=3 --backoff=30,120 --max-time=3600"]
     environment:
-      COMPONENT_REVISION: 18f4ee0
+      COMPONENT_REVISION: 4b41f6e
       APP_ENV: local
       APP_DEBUG: "false"
       APP_KEY: ${APP_KEY:-base64:alloggiati-local-development-key-00000000000000000000000000000000000=}
